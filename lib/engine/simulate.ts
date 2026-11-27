@@ -8,6 +8,13 @@ import type { EngineBar, ExitReason, Signal, SimulatedTrade, StrategyParams } fr
 // schema, so this is a documented assumption, not a value from the spec.
 const STT_BPS = 10; // 0.10%, current delivery-trade STT rate
 
+// Pure string-based date math (no clock, no timezone): YYYY-MM-DD in, out.
+function addCalendarDays(date: string, days: number): string {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 function costFraction(costs: StrategyParams["costs"] | undefined): number {
   if (!costs) return 0;
   const stt = costs.include_stt ? STT_BPS : 0;
@@ -106,6 +113,18 @@ export function simulateTrade(
     return ((bars[idx].close as number) / entryPrice - 1) * 100;
   };
 
+  // Calendar-day horizons (30/90/180/365d): return at the last close on or
+  // before entry date + N days. Null unless the history actually reaches that
+  // date — never a shortened horizon silently standing in for the real one.
+  const fwdCalendar = (days: number): number | null => {
+    const target = addCalendarDays(entryBar.date, days);
+    if (bars[bars.length - 1].date < target) return null;
+    let idx = bars.length - 1;
+    while (idx > entryIndex && bars[idx].date > target) idx--;
+    const close = bars[idx].close;
+    return close === null ? null : (close / entryPrice - 1) * 100;
+  };
+
   return {
     signalDate: signal.signalDate,
     entryDate: entryBar.date,
@@ -123,5 +142,9 @@ export function simulateTrade(
     fwd5: fwdReturn(5),
     fwd10: fwdReturn(10),
     fwd20: fwdReturn(20),
+    fwd30: fwdCalendar(30),
+    fwd90: fwdCalendar(90),
+    fwd180: fwdCalendar(180),
+    fwd365: fwdCalendar(365),
   };
 }

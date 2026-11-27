@@ -45,6 +45,10 @@ export interface PersistedSignalRow {
   fwd5: number | null;
   fwd10: number | null;
   fwd20: number | null;
+  fwd30: number | null;
+  fwd90: number | null;
+  fwd180: number | null;
+  fwd365: number | null;
   exitReason: string | null;
   realizedReturn: number | null;
 }
@@ -227,6 +231,10 @@ export async function getSymbolDetail(exchange: string, symbol: string): Promise
       fwd5: s.fwd5 === null ? null : Number(s.fwd5),
       fwd10: s.fwd10 === null ? null : Number(s.fwd10),
       fwd20: s.fwd20 === null ? null : Number(s.fwd20),
+      fwd30: s.fwd30 === null ? null : Number(s.fwd30),
+      fwd90: s.fwd90 === null ? null : Number(s.fwd90),
+      fwd180: s.fwd180 === null ? null : Number(s.fwd180),
+      fwd365: s.fwd365 === null ? null : Number(s.fwd365),
       exitReason: s.exitReason,
       realizedReturn: s.realizedReturn === null ? null : Number(s.realizedReturn),
     }));
@@ -252,6 +260,10 @@ export async function getSymbolDetail(exchange: string, symbol: string): Promise
           fwd5: s.fwd5,
           fwd10: s.fwd10,
           fwd20: s.fwd20,
+          fwd30: s.fwd30,
+          fwd90: s.fwd90,
+          fwd180: s.fwd180,
+          fwd365: s.fwd365,
         }));
       const basic = computeBasicMetrics(trades);
       const randomBaseline = computeRandomBaseline(bars, signalRows.length, params.execution, params.costs);

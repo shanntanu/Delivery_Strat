@@ -194,6 +194,11 @@ export const signals = pgTable(
     fwd5: numeric("fwd_5", { precision: 8, scale: 4 }),
     fwd10: numeric("fwd_10", { precision: 8, scale: 4 }),
     fwd20: numeric("fwd_20", { precision: 8, scale: 4 }),
+    // Wider precision: a year-long return on a small cap can top 9,999%.
+    fwd30: numeric("fwd_30", { precision: 10, scale: 4 }),
+    fwd90: numeric("fwd_90", { precision: 10, scale: 4 }),
+    fwd180: numeric("fwd_180", { precision: 10, scale: 4 }),
+    fwd365: numeric("fwd_365", { precision: 10, scale: 4 }),
     mfe10: numeric("mfe_10", { precision: 8, scale: 4 }),
     mae10: numeric("mae_10", { precision: 8, scale: 4 }),
     exitReason: exitReasonEnum("exit_reason"),

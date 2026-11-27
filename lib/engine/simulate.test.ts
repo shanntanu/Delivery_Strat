@@ -102,3 +102,51 @@ describe("simulateTrade", () => {
     expect(trade!.realizedReturn).toBeLessThan(trade!.grossReturn);
   });
 });
+
+describe("calendar-day forward returns (fwd30/90/180/365)", () => {
+  // Signal 2026-01-01, entry open 100 on 2026-01-02. One bar per calendar
+  // day for 400 days, close = 100 + days since entry (so close tells us
+  // exactly which bar was picked).
+  const start = new Date("2026-01-02T00:00:00Z");
+  const dayBar = (offset: number) => {
+    const d = new Date(start.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+    return bar(d, { open: 100, high: 100 + offset + 1, low: 99, close: 100 + offset });
+  };
+  const signal = { signalIndex: 0, signalDate: "2026-01-01" };
+  const withSignalBar = (bars: EngineBar[]) => [bar("2026-01-01", { close: 100 }), ...bars];
+
+  it("measures from the ENTRY date in calendar days, not sessions", () => {
+    const bars = withSignalBar(Array.from({ length: 400 }, (_, i) => dayBar(i)));
+    const trade = simulateTrade(bars, signal, EXEC)!;
+    expect(trade.fwd30).toBeCloseTo(30, 6); // close 130 vs entry 100
+    expect(trade.fwd90).toBeCloseTo(90, 6);
+    expect(trade.fwd365).toBeCloseTo(365, 6);
+  });
+
+  it("uses the last close on or before the target when the target date has no bar", () => {
+    // Weekdays only: skip any day whose offset is a multiple of 7 (and +1).
+    const bars = withSignalBar(
+      Array.from({ length: 400 }, (_, i) => i)
+        .filter((i) => i !== 30 && i !== 29) // no bars on target day or the day before
+        .map(dayBar)
+    );
+    const trade = simulateTrade(bars, signal, EXEC)!;
+    expect(trade.fwd30).toBeCloseTo(28, 6); // falls back to offset 28
+  });
+
+  it("returns null, not a shortened horizon, when history ends before the target", () => {
+    const bars = withSignalBar(Array.from({ length: 100 }, (_, i) => dayBar(i))); // covers 99 days
+    const trade = simulateTrade(bars, signal, EXEC)!;
+    expect(trade.fwd30).not.toBeNull();
+    expect(trade.fwd90).not.toBeNull();
+    expect(trade.fwd180).toBeNull();
+    expect(trade.fwd365).toBeNull();
+  });
+
+  it("leaves the session-based fwd5/10/20 untouched", () => {
+    const bars = withSignalBar(Array.from({ length: 400 }, (_, i) => dayBar(i)));
+    const trade = simulateTrade(bars, signal, EXEC)!;
+    expect(trade.fwd5).toBeCloseTo(4, 6); // 5th bar from entry (entry = day 1)
+    expect(trade.fwd20).toBeCloseTo(19, 6);
+  });
+});

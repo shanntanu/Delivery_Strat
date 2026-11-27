@@ -119,7 +119,7 @@ export function SymbolChart({ bars, signals }: { bars: ChartBar[]; signals: Pers
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-[var(--color-surface)]">
             <tr>
-              {["Signal date", "Avg ratio", "Min ratio", "Trades ratio", "Price Δ", "Fwd 5d", "Fwd 10d", "Fwd 20d", "Realized"].map((h) => (
+              {["Signal date", "Avg ratio", "Min ratio", "Trades ratio", "Price Δ", "Fwd 5d", "Fwd 10d", "Fwd 20d", "Fwd 30d", "Fwd 90d", "Fwd 180d", "Fwd 365d", "Realized"].map((h) => (
                 <th key={h} className="whitespace-nowrap px-2 py-1.5 text-left font-medium text-[var(--color-text-muted)]">
                   {h}
                 </th>
@@ -141,6 +141,10 @@ export function SymbolChart({ bars, signals }: { bars: ChartBar[]; signals: Pers
                 <td className="px-2 py-1.5">{s.fwd5 !== null ? `${s.fwd5.toFixed(1)}%` : "—"}</td>
                 <td className="px-2 py-1.5">{s.fwd10 !== null ? `${s.fwd10.toFixed(1)}%` : "—"}</td>
                 <td className="px-2 py-1.5">{s.fwd20 !== null ? `${s.fwd20.toFixed(1)}%` : "—"}</td>
+                <td className="px-2 py-1.5">{s.fwd30 !== null ? `${s.fwd30.toFixed(1)}%` : "—"}</td>
+                <td className="px-2 py-1.5">{s.fwd90 !== null ? `${s.fwd90.toFixed(1)}%` : "—"}</td>
+                <td className="px-2 py-1.5">{s.fwd180 !== null ? `${s.fwd180.toFixed(1)}%` : "—"}</td>
+                <td className="px-2 py-1.5">{s.fwd365 !== null ? `${s.fwd365.toFixed(1)}%` : "—"}</td>
                 <td className={`px-2 py-1.5 font-medium ${(s.realizedReturn ?? 0) >= 0 ? "text-[var(--color-green)]" : "text-[var(--color-red)]"}`}>
                   {s.realizedReturn !== null ? `${s.realizedReturn.toFixed(2)}%` : "—"}
                 </td>

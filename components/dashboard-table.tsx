@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   type ColumnDef,
   type SortingState,
@@ -32,13 +33,25 @@ function fmtPct(v: number | null): string {
 }
 
 export function DashboardTable({ rows }: { rows: DashboardRow[] }) {
+  const router = useRouter();
   const [hideNoPattern, setHideNoPattern] = useState(true);
+  const [query, setQuery] = useState("");
   const [sorting, setSorting] = useState<SortingState>([{ id: "badgeRank", desc: false }]);
 
-  const visibleRows = useMemo(
-    () => (hideNoPattern ? rows.filter((r) => r.status !== "no_pattern") : rows),
-    [rows, hideNoPattern]
-  );
+  const searchTerm = query.trim().toLowerCase();
+  const isSearching = searchTerm.length > 0;
+
+  // While searching, the "no pattern" filter is ignored: that filter exists
+  // to keep the default view a shortlist, but a stock you typed the name of
+  // is one you want to see even if it has no signals.
+  const visibleRows = useMemo(() => {
+    if (isSearching) {
+      return rows.filter(
+        (r) => r.symbol.toLowerCase().includes(searchTerm) || (r.name ?? "").toLowerCase().includes(searchTerm)
+      );
+    }
+    return hideNoPattern ? rows.filter((r) => r.status !== "no_pattern") : rows;
+  }, [rows, hideNoPattern, isSearching, searchTerm]);
 
   const columns = useMemo<ColumnDef<DashboardRow>[]>(
     () => [
@@ -115,18 +128,39 @@ export function DashboardTable({ rows }: { rows: DashboardRow[] }) {
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between">
-        <label className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           <input
-            type="checkbox"
-            checked={hideNoPattern}
-            onChange={(e) => setHideNoPattern(e.target.checked)}
-            className="h-4 w-4 rounded border-[var(--color-border)]"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setQuery("");
+              if (e.key === "Enter" && visibleRows.length === 1) {
+                router.push(`/symbol/${visibleRows[0].exchange}/${visibleRows[0].symbol}`);
+              }
+            }}
+            placeholder="Search symbol or name…"
+            aria-label="Search stocks by symbol or name"
+            className="w-64 rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-muted)]"
           />
-          Hide &quot;no pattern&quot; symbols
-        </label>
+          <label
+            className={`flex items-center gap-2 text-sm text-[var(--color-text-muted)] ${isSearching ? "opacity-40" : ""}`}
+          >
+            <input
+              type="checkbox"
+              checked={hideNoPattern}
+              disabled={isSearching}
+              onChange={(e) => setHideNoPattern(e.target.checked)}
+              className="h-4 w-4 rounded border-[var(--color-border)]"
+            />
+            Hide &quot;no pattern&quot; symbols
+          </label>
+        </div>
         <span className="text-sm text-[var(--color-text-muted)]">
-          {visibleRows.length} of {rows.length} symbols shown
+          {isSearching
+            ? `${visibleRows.length} match${visibleRows.length === 1 ? "" : "es"} across all ${rows.length} symbols`
+            : `${visibleRows.length} of ${rows.length} symbols shown`}
         </span>
       </div>
 

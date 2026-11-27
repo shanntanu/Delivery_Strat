@@ -119,4 +119,11 @@ export interface SimulatedTrade {
   fwd5: number | null;
   fwd10: number | null;
   fwd20: number | null;
+  /** Long horizons in CALENDAR days from the entry date (unlike fwd1-20,
+   * which count trading sessions): close on or before entry + N days. Null
+   * whenever the history ends before that date (most recent signals). */
+  fwd30: number | null;
+  fwd90: number | null;
+  fwd180: number | null;
+  fwd365: number | null;
 }

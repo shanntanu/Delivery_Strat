@@ -36,6 +36,13 @@
       "when": 1790157061341,
       "tag": "0004_illegal_ultragirl",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795774420014,
+      "tag": "0005_white_beast",
+      "breakpoints": true
     }
   ]
 }

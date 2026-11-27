@@ -5,6 +5,7 @@ import { symbols, strategies, scanRuns } from "../db/schema";
 import { getAdjustedBarsFrom } from "./corporate-actions/loader";
 import { persistSignals } from "./signal-persistence";
 import { DEFAULT_STRATEGY_PARAMS } from "./engine/types";
+import type { StrategyParams } from "./engine/types";
 import { withRetry } from "./ingest/retry";
 import { mapWithConcurrency } from "./concurrency";
 import type { DbClient } from "./ingest/db-client";
@@ -16,7 +17,7 @@ import type { Exchange } from "./ingest/types";
 // .github/workflows/daily-ingest.yml.
 const SCAN_CONCURRENCY = 6;
 
-async function ensureDefaultStrategy(db: DbClient, symbolId: number): Promise<number> {
+async function ensureDefaultStrategy(db: DbClient, symbolId: number): Promise<{ id: number; params: StrategyParams }> {
   // A separate check-then-insert (SELECT existing, INSERT if none) isn't
   // safe here: Neon's HTTP driver makes each query its own connection with
   // no read-after-write guarantee, and a retried scan hit exactly this race
@@ -32,15 +33,19 @@ async function ensureDefaultStrategy(db: DbClient, symbolId: number): Promise<nu
       set: { isActive: true },
     })
     .returning();
-  return row.id;
+  return { id: row.id, params: row.params as StrategyParams };
 }
 
 async function scanSymbol(db: DbClient, symbolId: number): Promise<number> {
   const { bars } = await getAdjustedBarsFrom(db, symbolId);
   if (bars.length < 30) return 0;
 
-  const strategyId = await ensureDefaultStrategy(db, symbolId);
-  const { count } = await persistSignals(db, symbolId, strategyId, bars, DEFAULT_STRATEGY_PARAMS);
+  // Use the row's own params, not DEFAULT_STRATEGY_PARAMS: once the tuner has
+  // rewritten a symbol's default row (CLAUDE.md §9.3), the daily scan must keep
+  // producing signals for THOSE params, or it silently reverts every tuned
+  // symbol's signals while the row still says "Tuned".
+  const { id: strategyId, params } = await ensureDefaultStrategy(db, symbolId);
+  const { count } = await persistSignals(db, symbolId, strategyId, bars, params);
   return count;
 }
 

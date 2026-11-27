@@ -21,6 +21,10 @@ function trade(overrides: Partial<SimulatedTrade>): SimulatedTrade {
     fwd5: null,
     fwd10: 5,
     fwd20: null,
+    fwd30: null,
+    fwd90: null,
+    fwd180: null,
+    fwd365: null,
     ...overrides,
   };
 }
